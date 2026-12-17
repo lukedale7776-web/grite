@@ -11,6 +11,16 @@ Grite is designed with AI coding agents as a primary use case. The git-backed ar
 - Use non-interactive CLI with structured JSON output
 - Coordinate work via distributed locks
 
+## Claude Code
+
+Run `grite install-skill` in a Git repository to install `.claude/skills/grite/SKILL.md`.
+Use `grite install-skill --global` for `~/.claude/skills/grite/SKILL.md` instead.
+Open Claude Code in the repository and check `/skills` for `grite`.
+
+An existing `SKILL.md` requires `--force` to overwrite. After writing the new skill,
+the installer moves an old flat `grite.md` to `grite.md.<uuid>.bak` in the same
+skills directory and reports `"action": "migrated"` in JSON output.
+
 ## Documentation
 
 ### [Agent Playbook](playbook.md)

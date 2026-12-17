@@ -1,4 +1,5 @@
 use std::fs;
+use std::io::{ErrorKind, Write};
 use std::path::PathBuf;
 
 use crate::cli::Cli;
@@ -16,8 +17,7 @@ struct InstallSkillOutput {
 /// Skill file content
 const SKILL_CONTENT: &str = r#"---
 name: grite
-description: Git-backed issue tracker with CRDT merging, designed for AI coding agents
-version: 0.3.0
+description: Use grite to create, triage, update, and sync Git-backed issues or find ready work.
 ---
 
 # Grite Skill
@@ -157,26 +157,41 @@ pub fn run(cli: &Cli, global: bool, force: bool) -> Result<(), GriteError> {
         repo_root.join(".claude").join("skills")
     };
 
-    fs::create_dir_all(&target_dir)
-        .map_err(|e| GriteError::Internal(format!("Failed to create skills directory: {}", e)))?;
+    let legacy = target_dir.join("grite.md");
+    let skill_dir = target_dir.join("grite");
+    fs::create_dir_all(&skill_dir)?;
+    let skill_path = skill_dir.join("SKILL.md");
 
-    let skill_path = target_dir.join("grite.md");
+    // Reserve the destination atomically so concurrent installs cannot overwrite it.
+    let (mut file, updating) = match fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&skill_path)
+    {
+        Ok(file) => (file, false),
+        Err(e) if e.kind() == ErrorKind::AlreadyExists && force => {
+            (fs::File::create(&skill_path)?, true)
+        }
+        Err(e) if e.kind() == ErrorKind::AlreadyExists => {
+            return Err(GriteError::Conflict(format!(
+                "Skill already installed at {}. Use --force to overwrite.",
+                skill_path.display()
+            )));
+        }
+        Err(e) => return Err(e.into()),
+    };
+    file.write_all(SKILL_CONTENT.as_bytes())?;
 
-    if skill_path.exists() && !force {
-        return Err(GriteError::Conflict(format!(
-            "Skill already installed at {}. Use --force to overwrite.",
-            skill_path.display()
-        )));
-    }
-
-    let action = if skill_path.exists() {
+    let action = if legacy.is_file() {
+        // Keep any local edits without overwriting a previous migration backup.
+        let backup = target_dir.join(format!("grite.md.{}.bak", uuid::Uuid::new_v4()));
+        fs::rename(legacy, backup)?;
+        "migrated"
+    } else if updating {
         "updated"
     } else {
         "created"
     };
-
-    fs::write(&skill_path, SKILL_CONTENT)
-        .map_err(|e| GriteError::Internal(format!("Failed to write skill file: {}", e)))?;
 
     output_success(
         cli,

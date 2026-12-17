@@ -40,7 +40,7 @@ CI runs tests on ubuntu-latest and macos-latest. Debug logging: `RUST_LOG=debug 
 - `Cargo.lock`: only change it when you add or bump a dependency your PR needs.
 - `docs/hash-vectors.md` and hashing/WAL encoding code: changing these breaks compatibility with existing repositories. Open an issue first.
 - README claims and install instructions: open an issue instead of editing them.
-- `.claude/skills/grite.md` and the AGENTS.md template in `crates/*/src/agents_md.rs` are what grite installs into other repositories; change them only as part of an issue that asks for it.
+- `.claude/skills/grite/SKILL.md` and the AGENTS.md template in `crates/*/src/agents_md.rs` are what grite installs into other repositories; change them only as part of an issue that asks for it.
 
 ## Picking work
 
